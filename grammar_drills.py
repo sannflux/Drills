@@ -52,8 +52,10 @@ import streamlit as st
 # --------------------------------------------------------------------------- #
 
 LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
+OTHER_TOPIC = "✏️ Other topic (type my own)"
 TOPICS = [
     "Mixed review (any topic)",
+    OTHER_TOPIC,
     "Present simple vs present continuous",
     "Past simple vs present perfect",
     "Past continuous and past perfect",
@@ -135,6 +137,7 @@ Fields:
 Rules:
 - Build exactly number_of_questions questions, spread as evenly as possible over exercise_types.
 - Test the topic at the given CEFR level; vocabulary and sentence length must suit that level. For a mixed review, vary the grammar points.
+- The topic is usually a grammar point. If it is a theme or situation instead (for example "job interviews" or "travel"), write the sentences about that theme and vary the grammar points.
 - If learner_weak_points is not empty, base most questions on those points.
 - Never reuse a sentence from do_not_repeat.
 - Every question must have a clearly correct answer. For multiple_choice exactly one option is correct and the others are clearly wrong in context. Check every answer key before replying.
@@ -721,10 +724,14 @@ def show_ai_error(title: str, err: AIError) -> None:
 
 
 def render_settings(expanded: bool, ready: bool):
-    with st.expander("⚙️ Exercise settings", expanded=expanded):
-        topic = st.selectbox("Grammar topic", TOPICS, key="topic")
-        custom = st.text_input("Or type your own topic (optional)", key="custom_topic",
-                               max_chars=80, placeholder="e.g. used to vs would")
+    with st.expander("⚙️ Topic and settings", expanded=expanded):
+        topic = st.selectbox("Topic", TOPICS, key="topic")
+        custom = ""
+        if topic == OTHER_TOPIC:
+            custom = clean(st.text_input("Your topic", key="custom_topic", max_chars=80,
+                                         placeholder="e.g. tag questions, phrasal verbs, job interviews"), 80)
+            if not custom:
+                st.caption("Type the topic you want to practise.")
         left, right = st.columns(2)
         with left:
             level = st.select_slider("Level (CEFR)", options=LEVELS, value="B1", key="level")
@@ -733,9 +740,11 @@ def render_settings(expanded: bool, ready: bool):
         types = st.multiselect("Exercise types", list(TYPE_LABELS), default=list(TYPE_LABELS),
                                format_func=TYPE_LABELS.get, key="types")
         language = st.text_input("Explanation language", value="English", key="language", max_chars=30)
-        generate = st.button("Generate exercises", type="primary", key="generate", disabled=not ready)
+        needs_text = topic == OTHER_TOPIC and not custom
+        generate = st.button("Generate exercises", type="primary", key="generate",
+                             disabled=not ready or needs_text)
     settings = {
-        "topic": clean(custom, 80) or topic,
+        "topic": custom if topic == OTHER_TOPIC else topic,
         "level": level,
         "count": int(count),
         "types": list(types),
@@ -746,6 +755,9 @@ def render_settings(expanded: bool, ready: bool):
 
 def start_round(pool: KeyPool, settings: dict, focus_weak: bool) -> None:
     """Ask the AI for a new set of questions and show it. On failure the current screen stays."""
+    if not settings["topic"]:
+        st.warning("Type your topic in ⚙️ Topic and settings first.")
+        return
     if not settings["types"]:
         st.warning("Choose at least one exercise type in the settings.")
         return
@@ -827,6 +839,7 @@ def render_review(rnd: dict, pool: KeyPool, settings: dict) -> None:
     correct = sum(1 for r in results if r["status"] == "correct")
     pending = [i for i, r in enumerate(results) if r["status"] == "pending"]
     st.subheader(f"Score: {correct} / {total}")
+    st.caption(f"{md(rnd['topic'])} · {rnd['level']}")
     st.progress(correct / total if total else 0.0)
     if pending:
         err = rnd["ai_error"]
@@ -868,6 +881,7 @@ def render_review(rnd: dict, pool: KeyPool, settings: dict) -> None:
                      disabled=not st.session_state["weak_points"],
                      help="New questions on the grammar points you got wrong"):
             start_round(pool, settings, focus_weak=True)
+    st.caption("To change the topic or level, open ⚙️ Topic and settings at the top of the page.")
 
 
 def session_totals() -> tuple[int, int]:
