@@ -1,0 +1,4 @@
+# Packages needed by grammar_drills.py
+# Install with:  pip install -r requirements.txt
+streamlit>=1.30
+requests>=2.27
