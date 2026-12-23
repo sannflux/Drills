@@ -1011,6 +1011,34 @@ def main() -> None:
         render_review(rnd, pool, settings)
     render_sidebar(pool)
 
+# MODEL DROPDOWN
+# Paste all of this just ABOVE the line:  if __name__ == "__main__":
+
+GEMINI_MODELS = [
+    "gemini-flash-latest",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+]
+_original_render_settings = render_settings
+
+
+def render_settings(expanded: bool, ready: bool):
+    """Show a Gemini model picker above the usual settings."""
+    ss = st.session_state
+    gemini_keys = [k for k in ss["api_keys"] if k["provider"] == "gemini"]
+    if gemini_keys:
+        current = ss.setdefault("gemini_model", gemini_keys[0]["model"])
+        options = list(dict.fromkeys([*GEMINI_MODELS, current]))
+        choice = st.selectbox("Gemini model", options, key="gemini_model")
+        for key in gemini_keys:
+            if key["model"] != choice:
+                key["model"] = choice
+                ss["pool_state"].get("health", {}).pop(key["id"], None)  # fresh start
+    return _original_render_settings(expanded, ready)
+
 
 if __name__ == "__main__":
     main()
