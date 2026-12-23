@@ -152,7 +152,8 @@ The user message is a JSON object with explanation_language and items. Each item
 
 For each item decide whether the learner's answer is correct:
 - Judge by English grammar and by whether the answer does what the instruction asks, not by exact match. An answer that is grammatical, natural and follows the instruction is correct even if it differs from the reference answers (for example contractions, valid synonyms, another correct word order).
-- Spelling mistakes, wrong word forms and changed meaning are incorrect. Ignore capitalisation of the first word and the final full stop unless the exercise is about them.
+- Judge grammar only. Ignore spelling mistakes and typos when the intended word is clear (for example "studyed" for "studied"): mark the answer correct and don't mention them.
+- Wrong word forms ("goed", "she go"), mixed-up words (its/it's, their/there) and changed meaning are still incorrect. Ignore capitalisation of the first word and the final full stop unless the exercise is about them.
 - If a reference answer is wrong or the question is ambiguous, trust correct English and say so briefly in the feedback.
 - For fill_blank, accept the missing word(s) alone or the whole sentence with the blank filled in correctly.
 - For multiple_choice, mark the chosen option correct only if it is correct in context.
